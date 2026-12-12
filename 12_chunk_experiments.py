@@ -1,22 +1,23 @@
-"""Optional, paid embedding per new config; compare on dev only."""
-from src.cli import parser
-from src.config import config
-from src.pipeline import Lab
-from src.evaluation import load_gold
-from src.utils import retrieval_metrics
+from cli import parser, init
+from copy import copy
 from statistics import mean
+from utils import retrieval_metrics
 import pandas as pd
 
 if __name__=='__main__':
-    p=parser(__doc__,question=False); p.add_argument('--sizes',type=int,nargs='+',default=[400,800]); p.add_argument('--overlap',type=int,default=100)
-    p.add_argument('--k',type=int); args=p.parse_args(); results=[]
+    from evaluation import load_gold
+    p=parser('Thử các kích thước Recursive Chunking trên dev',question=False)
+    p.add_argument('--sizes',type=int,nargs='+',default=[400,800])
+    p.add_argument('--eval-source'); p.add_argument('--gold-file')
+    args=p.parse_args(); results=[]
     for size in args.sizes:
-        lab=Lab(config(args.profile,chunk_size=size,overlap=args.overlap,k=args.k))
+        current=copy(args); current.size=size
+        lab=init(current); gold,source=load_gold(lab,'dev',args.eval_source,args.gold_file)
         scores=[]
-        for row in load_gold(lab.cfg,'dev'):
-            if row['evidence']:
-                docs,_=lab.retrieve(row['question'],'dense'); scores.append(retrieval_metrics(docs,row['evidence']))
-        results.append(dict(size=size,overlap=args.overlap,k=lab.cfg.k,chunks=len(lab.chunks),
-            embedded_now=lab.info['embedded_now'],hit=mean(x['hit'] for x in scores),
-            mrr=mean(x['mrr'] for x in scores),coverage=mean(x['coverage'] for x in scores)))
+        for _,q,_,units in gold:
+            if units:
+                docs,_=lab.retrieve(q,'dense'); scores.append(retrieval_metrics(docs,units,source))
+        if not scores: raise ValueError('Dev cần ít nhất một câu có evidence.')
+        results.append(dict(size=size,overlap=args.overlap,k=lab.k,chunks=len(lab.chunks),embedded_now=lab.info['embedded_now'],
+            **{metric:mean(row[metric] for row in scores) for metric in ['Hit@K','MRR@K','Coverage']}))
     print(pd.DataFrame(results).to_string(index=False))

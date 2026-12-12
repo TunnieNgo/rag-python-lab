@@ -1,151 +1,72 @@
-# Retrieval-Augmented Generation (RAG)
+# Thực hành Advanced RAG — Python scripts
 
-Xây dựng hệ thống hỏi đáp dựa trên tài liệu sử dụng LangChain, OpenAI API và ChromaDB. Project triển khai Naive RAG, Advanced RAG và so sánh kết quả với LLM không sử dụng RAG.
+Chuyển từ `RAG_Practice_Advanced.ipynb` mới nhất. Dùng Python 3.11, LangChain 1.x, OpenAI và ChromaDB local. Không cần notebook hoặc thư mục `src/` cũ. Các file dùng chung `config.py`, `rag_core.py`, `cli.py`, `utils.py`, `evaluation.py`, `gold.py`. Chạy lệnh từ thư mục chứa các script. Không ghi đè mã cũ trước khi sao lưu.
 
-## 1. Yêu cầu môi trường
+## Chuẩn bị
 
-- Python 3.11
-- Git, Jupyter Notebook hoặc JupyterLab
-- OpenAI API key và kết nối Internet
+1. Giải nén toàn bộ ZIP. Chép thư mục dữ liệu và `.env` từ project của bạn, hoặc sửa `DATA_PATH` trong `config.py`. Đường dẫn mặc định `data/viettree/raw`, hỗ trợ PDF (theo trang), TXT, MD. PDF scan cần OCR trước.
+2. Tạo môi trường Python 3.11 và cài đặt `python -m pip install -r requirements.txt`, sau đó `python -m pip check`.
+3. Tạo `.env` theo `.env.example`, điền `OPENAI_API_KEY`. Không đưa key lên GitHub. Chỉ sử dụng tài liệu được phép gửi đến OpenAI: ChromaDB local không đồng nghĩa với xử lý offline.
+4. Chạy `python 00_prepare.py --index-only` để tạo index. Bỏ `--index-only` nếu muốn kiểm tra kết nối LLM.
 
-## 2. Cài đặt
+Các tham số giữ theo notebook: gpt-4.1-mini, text-embedding-3-small, chunk 800 ký tự, overlap 150, top_k 5, fetch_k 20, cosine distance, weights Dense/BM25 0.5/0.5, RRF c=60, semantic percentile 85 và buffer 1. Sửa ở `config.py`. Có thể truyền `--data`, `--db`, `--size`, `--overlap`, `--k`, `--fetch-k`, `--question` theo từng lệnh. Các collection fingerprint theo nội dung, model, splitter và tham số, dùng lại index tương thích của notebook nếu đặt đúng đường dẫn DB. Không xóa collection cũ tự động.
 
-Clone repository:
-
-```bash
-git clone <repository-url>
-cd <repository-folder>
-```
-
-Thay `<repository-url>` và `<repository-folder>` bằng URL và tên thư mục thực tế.
-
-Tạo môi trường ảo:
+## Chạy Advanced RAG tổng hợp
 
 ```bash
-python -m venv .venv
+python 14_advanced.py
+python 14_advanced.py --question "Điều khoản VT-TT-05 quy định gì?"
+python 14_advanced.py --mode all
+python 10_chat.py
 ```
 
-Kích hoạt môi trường:
+Luồng mặc định: Document Loading → **Recursive Chunking** → OpenAI Embedding → ChromaDB cosine → Query Rewriting → tìm kiếm cả query gốc và mới bằng Dense + BM25 → RRF (fusion Dense/BM25 và fusion hai query) → LLM Reranking → Grounded Prompt → LLM → Answer + Citation. Nếu query viết lại giống query gốc thì không tìm lần hai. Nếu không có chunk, trả lời từ chối. `14_advanced.py` thể hiện rõ các bước gọi hàm; `rag_core.py` chứa phần triển khai dùng chung. `10_chat.py` hỏi đáp từng lượt độc lập, không phải conversational memory hay Agentic RAG.
 
-**Windows (PowerShell):**
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-**Linux / macOS:**
+MMR, cosine threshold và metadata filtering không bắt buộc ghép vào pipeline mặc định (đúng notebook). Có thể bật:
 
 ```bash
-source .venv/bin/activate
+python 14_advanced.py --dense-mode mmr --threshold 0.35
+python 14_advanced.py --source "ten_file.pdf" --page 15
+python 14_advanced.py --dense-mode mmr --threshold 0.35 --section VT-TT-05
 ```
 
-Cài đặt JupyterLab:
+`--source` phải đúng giá trị source relative, `--page` là trang vật lý từ 1 (TXT/MD: 0), `--section` là mã điều khoản đã đọc được. Các bộ lọc kết hợp AND và áp dụng cho cả Dense và BM25. MMR thay thế similarity search của nhánh Dense, pool MMR là max(fetch_k, 2*k_nhanh) với k_nhanh là số kết quả cần cho nhánh; khi dùng Hybrid, k_nhanh=fetch_k để MMR thực sự có thể chọn từ pool lớn hơn. Threshold chỉ lọc nhánh Dense (cosine=1-distance); BM25 có thể vẫn đưa chunk vào pool qua RRF, nên threshold này không phải gate cuối toàn pipeline. MMR kèm threshold dùng thêm embedding query để tính cosine cho chunk MMR. Không dùng ngưỡng cosine cho điểm BM25 hoặc RRF. Citation ID hợp lệ không đảm bảo faithfulness; cần kiểm chứng nguyên văn. Không tự động thực thi quyết định nghiệp vụ.
+
+## Các bài thực hành
+
+| File | Nội dung |
+|---|---|
+| 00_prepare.py | Chuẩn bị index, kiểm tra API và phiên bản |
+| 01_index.py | Loading, Recursive, vector và metadata |
+| 02_basic.py | Naive baseline ngắn, Citation; `--include-no-rag` tùy chọn |
+| 03_prompt.py | Basic vs Grounded, cùng context |
+| 04_retrieval.py | Cosine, Top-K, threshold, MMR, metadata |
+| 05_hybrid.py | Dense, BM25, Hybrid RRF |
+| 06_rerank.py | LLM reranking với structured output, cùng candidate pool |
+| 07_rewrite.py | Query gốc + rewrite, RRF |
+| 08_semantic.py | Recursive vs Semantic, collection riêng |
+| 09_evaluate.py | Benchmark retrieval |
+| 10_chat.py | Hỏi đáp terminal |
+| 11_tune_threshold.py | Tune dev, báo cáo test |
+| 12_chunk_experiments.py | So sánh kích thước Recursive trên dev |
+| 13_inspect_db.py | Kiểm tra dữ liệu thực lưu trong Chroma |
+| 14_advanced.py | Pipeline tích hợp Recursive |
+| 16_evaluate_pipeline.py | Benchmark generation, đánh giá tùy chọn bằng LLM |
+| quickstart.py | Grounded dense RAG tối giản |
+| rag_faiss.py / llm_no_rag.py | Hai baseline độc lập cũ, giữ nguyên nội dung và tham số; không phải pipeline Advanced |
 
 ```bash
-python -m pip install --upgrade pip
-python -m pip install jupyterlab ipykernel
+python 08_semantic.py --percentile 85 --buffer 1
+python 08_semantic.py --retrieval-only --percentile 95
+python 09_evaluate.py --split dev --limit 2
+python 09_evaluate.py --split dev --include-llm --skip-semantic
+python 16_evaluate_pipeline.py --split dev --limit 2 --judge
+python 11_tune_threshold.py
+python 12_chunk_experiments.py --sizes 400 800 --overlap 100
 ```
 
-## 3. Cấu hình API key và dữ liệu
+`08_semantic.py` sử dụng đúng thuật toán nhóm câu, embedding, cosine distance và percentile từ notebook, không yêu cầu langchain-experimental. Semantic phải embedding trong bước chia mỗi lần chạy, kể cả khi index đã có. `--retrieval-only` không sinh câu trả lời nhưng vẫn gọi embedding. Các file 09/16 xuất CSV và JSON nguồn vào `artifacts/`; `--skip-semantic` để chỉ đánh giá Recursive. `gold.py` giữ bộ nhãn của notebook cho tài liệu VietTree, không phải bộ nhãn tổng quát. Nếu nhiều file, truyền `--eval-source "ten_file.pdf"`. Khi dùng dữ liệu khác, thay gold.py hoặc cung cấp `--gold-file` (JSON có cấu trúc `{"dev": [["id", "câu hỏi", "đáp án", [[[1, "đoạn bằng chứng"]]]]], "test": [...]}`). Câu ngoài phạm vi có danh sách bằng chứng rỗng. Mã kiểm tra evidence với nguồn trước khi chấm. Hit@K, MRR@K và Coverage bỏ qua câu ngoài phạm vi. Correctness/Faithfulness để trống cho chấm thủ công, hoặc bật `--judge`. Không dùng test để chọn tham số.
 
-Tạo file `.env` tại thư mục gốc của project:
+## Giới hạn kiểm thử
 
-```env
-OPENAI_API_KEY=your_openai_api_key
-```
-
-Có thể tạo API key tại https://platform.openai.com/api-keys. Không commit file `.env` lên Git.
-
-Đặt tài liệu PDF, TXT hoặc MD vào thư mục `data/viettree/raw/`, hoặc sửa `DATA_PATH` trong notebook để sử dụng tài liệu khác. PDF cần có lớp văn bản; nếu là bản scan, cần OCR trước.
-
-Cấu trúc thư mục tối thiểu:
-
-```text
-project/
-├── RAG_Practice.ipynb
-├── README.md
-├── .env
-├── data/
-│   └── viettree/
-│       └── raw/
-│           └── document.pdf
-└── chroma_db/          # Tự tạo khi lập chỉ mục
-```
-
-## 4. Chạy chương trình
-
-Tại thư mục gốc của project, chạy:
-
-```bash
-jupyter lab
-```
-
-1. Mở `RAG_Practice.ipynb` và chọn kernel thuộc môi trường Python vừa tạo.
-2. Tại phần **0. Cài đặt thư viện**, bỏ dấu `#` trước hai lệnh `%pip` và chạy cell để cài đặt dependencies (chỉ cần thực hiện khi chưa cài). Khởi động lại kernel sau khi cài đặt.
-3. Kiểm tra cấu hình ở phần **1. Khai báo cấu hình và khởi tạo model**.
-4. Chạy các cell lần lượt từ trên xuống (Run All sau khi đã cài đặt thư viện).
-5. Quan sát kết quả truy xuất, câu trả lời, trích dẫn nguồn và thời gian xử lý.
-
-ChromaDB lưu vector trên ổ đĩa và tái sử dụng index khi dữ liệu và cấu hình lập chỉ mục không thay đổi.
-
-## 5. Cấu hình chính
-
-Các tham số được khai báo ở đầu notebook:
-
-| Tham số | Mặc định | Ý nghĩa |
-|---|---|---|
-| `DATA_PATH` | `data/viettree/raw` | Đường dẫn tài liệu |
-| `DB_PATH` | `chroma_db/notebook` | Thư mục lưu vector database |
-| `CHAT_MODEL` | `gpt-4.1-mini` | Mô hình sinh câu trả lời |
-| `EMBEDDING_MODEL` | `text-embedding-3-small` | Mô hình embedding |
-| `CHUNK_SIZE` | `800` | Kích thước chunk (ký tự) |
-| `CHUNK_OVERLAP` | `150` | Độ chồng lấn chunk (ký tự) |
-| `TOP_K` | `5` | Số chunk cuối cùng |
-| `FETCH_K` | `20` | Số ứng viên truy xuất |
-| `QUESTION` | Câu hỏi mẫu | Câu hỏi cần xử lý |
-
-Để thử nghiệm với dữ liệu khác, thay `DATA_PATH`, `QUESTION`, `SEARCH_QUESTION` và `OUTSIDE_QUESTION`, sau đó chạy lại notebook từ phần cấu hình. Nếu cần đánh giá trên dữ liệu mới, cập nhật bộ nhãn `GOLD` và `EVAL_SOURCE` tương ứng.
-
-## 6. Quy trình xử lý
-
-**Indexing:**
-
-```text
-Document Loading → Chunking → Embedding → ChromaDB
-```
-
-**Naive RAG:**
-
-```text
-Question → Query Embedding → Dense Search → Top-K Chunks
-         → Context + Prompt → LLM → Answer
-```
-
-**Advanced RAG:**
-
-```text
-Question → Query Rewriting (giữ cả truy vấn gốc)
-         → Hybrid Search (Dense + BM25) → RRF Fusion
-         → Reranking → Top-K Chunks → Grounded Prompt
-         → LLM → Answer + Citations
-```
-
-Notebook cũng hỗ trợ Similarity Threshold, MMR, Metadata Filtering, Prompt Engineering và đánh giá retrieval.
-
-## 7. Đánh giá (tùy chọn)
-
-Bật các tham số sau ở đầu notebook khi cần:
-
-```python
-RUN_BENCHMARK = True
-RUN_LLM_BENCHMARK = True
-RUN_ANSWER_JUDGE = True
-```
-
-Các tùy chọn này mặc định là `False` để hạn chế chi phí API. Chỉ bật những phần cần sử dụng. Các chỉ số đánh giá gồm Hit@K, MRR@K, Evidence Coverage, Correctness, Faithfulness và Latency; cần có nhãn tham chiếu phù hợp với tài liệu và câu hỏi.
-
-## 8. Lưu ý
-
-- ChromaDB chạy local nhưng embedding và LLM sử dụng OpenAI API, vì vậy hệ thống không hoạt động hoàn toàn offline.
-- Chỉ sử dụng tài liệu được phép gửi đến API bên ngoài. Các lượt gọi API có thể phát sinh chi phí.
-- Nên thêm `.env`, `.venv/`, `chroma_db/` và `.ipynb_checkpoints/` vào `.gitignore`.
+Mã được kiểm tra cú pháp, các helper và luồng pipeline bằng dữ liệu giả lập. Không có bộ dữ liệu VietTree, `.env`, LangChain/ChromaDB được cài sẵn trong môi trường tạo file, nên chưa chạy tích hợp API, Chroma hay benchmark thật. Các script đánh giá yêu cầu dữ liệu và gold khớp; không có kết quả benchmark được tạo giả. Reranker trong notebook là LLM, không phải cross-encoder; tùy chọn cross-encoder cũ không được đưa sang. Các cờ CLI cũ dựa vào `src/` như `--profile` được thay bằng `--data`; không cần phụ thuộc code src cũ. Với hai baseline cũ, điều chỉnh model/cấu hình thủ công nếu muốn so sánh công bằng với notebook mới.

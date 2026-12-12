@@ -1,15 +1,22 @@
-from src.cli import parser, init, question
-from src.display import show_docs
-from src.retrieval import mmr, cosine_filter
+from cli import parser, init, add_retrieval_options, options
+from config import QUESTION, SIMILARITY_THRESHOLD
+from utils import show_docs, metadata_filter
+
 if __name__ == '__main__':
-    p=parser('Top-K, cosine distance, MMR, metadata filtering, threshold')
-    p.add_argument('--threshold',type=float,default=0.35); p.add_argument('--section'); p.add_argument('--source')
-    args=p.parse_args(); lab=init(args); q=question(args,lab)
-    print('Cosine distance and similarity (not answer probability):')
-    for d,dist in lab.store.similarity_search_with_score(q,k=lab.cfg.k):
-        print(f'{dist:.4f} / {1-dist:.4f}',d.metadata['page_number'],d.page_content[:100])
-    print('K=1:'); show_docs(lab.store.similarity_search(q,k=1))
-    print('MMR:'); show_docs(mmr(lab.store,q,lab.cfg.k,lab.cfg.fetch_k))
-    print('Threshold (illustrative, not tuned):'); show_docs(cosine_filter(lab.store,q,lab.cfg.k,args.threshold))
-    filt = {'section_id':args.section} if args.section else {'source':args.source} if args.source else ({'section_id':'VT-TG-02'} if lab.cfg.profile=='viettree' else {'source':'json.txt'})
-    print('Metadata filter:',filt); show_docs(lab.store.similarity_search(q,k=lab.cfg.k,filter=filt))
+    p = parser('Top-K, cosine threshold, MMR, metadata filtering')
+    add_retrieval_options(p)
+    args = p.parse_args(); opt = options(args); lab = init(args); q = args.question or QUESTION
+    scored = lab.scored(q)
+    for i, (d, dist) in enumerate(scored, 1):
+        print(f'{i}: distance={dist:.4f} | similarity={1-float(dist):.4f} | {d.page_content[:100]}')
+    print('Top-1:'); show_docs([d for d, _ in scored[:1]])
+    threshold = SIMILARITY_THRESHOLD if args.threshold is None else args.threshold
+    print('Threshold:', threshold); show_docs([d for d, dist in scored if 1-float(dist) >= threshold])
+    print('MMR:'); show_docs(lab.dense(q, mode='mmr'))
+    filt = opt['filt']
+    if filt is None and scored:
+        m = scored[0][0].metadata
+        filt = metadata_filter(m['source'], m['page_number'] or None)
+        print('Filter minh họa lấy từ top-1, không phải tự xác định phạm vi nghiệp vụ.')
+    if filt:
+        print('Metadata:', filt); show_docs(lab.dense(q, filt=filt, mode=args.dense_mode))

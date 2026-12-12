@@ -1,12 +1,14 @@
-from src.cli import parser, init
-from src.display import show_answer
+from cli import parser, init, add_retrieval_options, options, show_result
+
 if __name__ == '__main__':
-    p=parser('Single-turn RAG terminal demo'); p.add_argument('--mode',choices=['naive','cited','grounded','advanced'],default='advanced')
-    args=p.parse_args(); lab=init(args)
+    p = parser('Hỏi đáp terminal, không lưu lịch sử hội thoại')
+    p.add_argument('--mode', choices=['naive','cited','grounded','advanced'], default='advanced')
+    add_retrieval_options(p); args = p.parse_args(); opt = options(args); lab = init(args)
     while True:
-        try: q=args.question or input('Câu hỏi (exit để thoát): ').strip()
-        except (EOFError,KeyboardInterrupt): break
-        if q.lower()=='exit': break
-        if q:
-            result=lab.ask(q,args.mode); show_answer(result['answer'],result); print(result['trace'],result['latency_ms'],'ms')
-        if args.question: break
+        try:
+            q = (args.question or input('Câu hỏi (exit để thoát): ')).strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if q.casefold() in {'exit','quit','thoát'}: break
+        if q: show_result(lab.ask(q, args.mode, **opt))
+        if args.question is not None: break

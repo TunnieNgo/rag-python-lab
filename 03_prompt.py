@@ -1,8 +1,12 @@
-from src.cli import parser, init, question
-from src.display import show_answer
-from src.generation import BASIC, GROUNDED, generate
+from cli import parser, init
+from config import OUTSIDE_QUESTION
+from utils import show_answer
+
 if __name__ == '__main__':
-    args=parser('Same question, context and model: Basic vs Grounded Prompt').parse_args(); lab=init(args); q=question(args,lab,'outside')
-    docs=lab.store.similarity_search(q,k=lab.cfg.k)
-    for title,prompt in [('Basic',BASIC),('Grounded',GROUNDED)]:
-        print('\n',title); show_answer(*generate(lab.llm,q,docs,prompt))
+    args = parser('Basic vs Grounded: cùng question, context, LLM').parse_args()
+    lab = init(args); q = args.question or OUTSIDE_QUESTION
+    docs = lab.store.similarity_search(q, k=lab.k)
+    print('Question:', q)
+    print('Basic:', lab.generate(q, docs, 'naive', with_ids=True))
+    print('Grounded:')
+    show_answer(lab.generate(q, docs, 'grounded', with_ids=True), docs)

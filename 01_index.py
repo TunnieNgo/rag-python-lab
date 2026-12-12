@@ -1,10 +1,9 @@
-from src.cli import parser, init
-from src.display import show_docs
+from cli import parser, init
+from utils import show_docs
+
 if __name__ == '__main__':
-    p = parser('Loading, Chunking, Embedding, ChromaDB')
-    p.add_argument('--size',type=int); p.add_argument('--overlap',type=int)
-    lab = init(p.parse_args())
-    print('Documents:',len(lab.pages),'Chunks:',len(lab.chunks)); print(lab.info)
-    show_docs(lab.chunks[:2],limit=800)
-    vector = lab.embeddings.embed_query(lab.chunks[0].page_content)
-    print('Vector length:',len(vector),'first 8:',vector[:8])
+    lab = init(parser('Loading, Recursive Chunking, Embedding, ChromaDB', question=False).parse_args())
+    print('Documents:', len(lab.documents), '| Chunks:', len(lab.chunks), '| Split ms:', lab.split_ms)
+    show_docs(lab.chunks[:2], limit=800)
+    row = lab.store.get(ids=[lab.chunks[0].metadata['chunk_id']], include=['embeddings'])
+    print('Vector length:', len(row['embeddings'][0]), '| First 8:', row['embeddings'][0][:8])

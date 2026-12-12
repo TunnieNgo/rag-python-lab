@@ -1,9 +1,12 @@
-from src.cli import parser, init, question
-from src.generation import rewrite
-from src.retrieval import rewritten_pool
-from src.display import show_docs
+from cli import parser, init, add_retrieval_options, options
+from config import QUESTION
+from utils import show_docs
+
 if __name__ == '__main__':
-    args=parser('Query rewriting: original + rewritten query').parse_args(); lab=init(args); q=question(args,lab,'multi')
-    new= rewrite(lab.llm,q); print('Original:',q,'\nRewritten:',new)
-    print('Original hybrid:'); show_docs(lab.hybrid.invoke(q)[:lab.cfg.k])
-    print('Fused:'); show_docs(rewritten_pool(lab.hybrid,q,new,lab.cfg.fetch_k)[:lab.cfg.k])
+    p = parser('Query Rewriting: original + rewritten, RRF')
+    add_retrieval_options(p); args = p.parse_args(); opt = options(args)
+    lab = init(args); q = args.question or QUESTION
+    new = lab.rewrite(q); print('Original:', q, '\nRewritten:', new)
+    ensemble = lab.make_hybrid(opt['filt'])
+    print('Original hybrid:'); show_docs(lab.hybrid_search(q, ensemble, **opt)[:lab.k])
+    print('Fused:'); show_docs(lab.rewritten_pool(q, new, ensemble, **opt)[:lab.k])

@@ -1,15 +1,17 @@
-# Python 3.11. Compatible API families; verify resolved versions with pip check.
-langchain-core>=1.0,<2
-langchain-openai>=1.0,<2
-langchain-chroma>=1.0,<2
+langchain-core>=1,<2
+langchain-openai>=1,<2
+langchain-chroma>=1,<2
 langchain-community>=0.4,<0.5
-langchain-classic>=1.0,<2
-langchain-text-splitters>=1.0,<2
+langchain-classic>=1,<2
+langchain-text-splitters>=1,<2
 chromadb>=1.0.20,<2
-rank-bm25==0.2.2
 pypdf>=5,<8
+rank-bm25==0.2.2
 python-dotenv>=1,<2
 pandas>=2.2,<4
+numpy>=1.26,<3
 pydantic>=2,<3
 faiss-cpu
-sentence-transformers>=3,<6
+docx2txt
+chardet
+tqdm
