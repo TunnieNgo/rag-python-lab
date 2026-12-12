@@ -1,6 +1,7 @@
-from cli import parser, init, add_retrieval_options, options
-from config import QUESTION, SIMILARITY_THRESHOLD
-from utils import show_docs, metadata_filter
+from src.cli import parser, init, add_retrieval_options, options
+from src.config import QUESTION, SIMILARITY_THRESHOLD
+from src.display import show_docs
+from src.utils import metadata_filter
 
 if __name__ == '__main__':
     p = parser('Top-K, cosine threshold, MMR, metadata filtering')

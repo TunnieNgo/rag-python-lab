@@ -1,11 +1,11 @@
-from cli import parser, init
+from src.cli import parser, init
 from copy import copy
 from statistics import mean
-from utils import retrieval_metrics
+from src.utils import retrieval_metrics
 import pandas as pd
 
 if __name__=='__main__':
-    from evaluation import load_gold
+    from src.evaluation import load_gold
     p=parser('Thử các kích thước Recursive Chunking trên dev',question=False)
     p.add_argument('--sizes',type=int,nargs='+',default=[400,800])
     p.add_argument('--eval-source'); p.add_argument('--gold-file')

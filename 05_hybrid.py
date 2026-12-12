@@ -1,6 +1,6 @@
-from cli import parser, init, add_retrieval_options, options
-from config import SEARCH_QUESTION
-from utils import show_docs
+from src.cli import parser, init, add_retrieval_options, options
+from src.config import SEARCH_QUESTION
+from src.display import show_docs
 
 if __name__ == '__main__':
     p = parser('Dense, BM25 và Hybrid RRF')

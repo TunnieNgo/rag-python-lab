@@ -1,5 +1,5 @@
-from cli import parser, init
-from utils import show_docs
+from src.cli import parser, init
+from src.display import show_docs
 
 if __name__ == '__main__':
     lab = init(parser('Loading, Recursive Chunking, Embedding, ChromaDB', question=False).parse_args())

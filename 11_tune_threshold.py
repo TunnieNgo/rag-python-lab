@@ -1,4 +1,4 @@
-from cli import parser, init
+from src.cli import parser, init
 import pandas as pd
 from math import inf
 
@@ -14,7 +14,7 @@ def assess(rows, threshold):
     return dict(threshold=threshold,FP=fp,FN=fn,cost=2*fp+fn)
 
 if __name__=='__main__':
-    from evaluation import load_gold
+    from src.evaluation import load_gold
     p=parser('Tune cosine gate trên dev, báo cáo held-out test',question=False)
     p.add_argument('--eval-source'); p.add_argument('--gold-file')
     args=p.parse_args(); lab=init(args)

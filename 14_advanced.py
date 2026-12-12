@@ -1,6 +1,6 @@
 """Pipeline tích hợp của notebook. Luôn dùng Recursive Chunking, không tạo Semantic index."""
-from cli import parser, init, add_retrieval_options, options, show_result
-from config import QUESTION
+from src.cli import parser, init, add_retrieval_options, options, show_result
+from src.config import QUESTION
 
 
 def ask_advanced(lab, question, **opt):

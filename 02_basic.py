@@ -1,6 +1,6 @@
-from cli import parser, init
-from config import QUESTION
-from utils import show_docs, show_answer
+from src.cli import parser, init
+from src.config import QUESTION
+from src.display import show_docs, show_answer
 
 if __name__ == '__main__':
     p = parser('Baseline ngắn và Citation; cùng context')

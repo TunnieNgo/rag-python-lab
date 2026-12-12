@@ -1,4 +1,4 @@
-from cli import parser, init
+from src.cli import parser, init
 from importlib.metadata import version
 from pathlib import Path
 import json

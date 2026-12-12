@@ -1,6 +1,6 @@
-from cli import parser, init, show_result
-from config import QUESTION, SEMANTIC_PERCENTILE, SEMANTIC_BUFFER
-from utils import show_docs
+from src.cli import parser, init, show_result
+from src.config import QUESTION, SEMANTIC_PERCENTILE, SEMANTIC_BUFFER
+from src.display import show_docs
 from statistics import mean
 import pandas as pd
 

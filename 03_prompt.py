@@ -1,6 +1,6 @@
-from cli import parser, init
-from config import OUTSIDE_QUESTION
-from utils import show_answer
+from src.cli import parser, init
+from src.config import OUTSIDE_QUESTION
+from src.display import show_answer
 
 if __name__ == '__main__':
     args = parser('Basic vs Grounded: cùng question, context, LLM').parse_args()

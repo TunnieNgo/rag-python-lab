@@ -1,4 +1,4 @@
-from cli import parser, init
+from src.cli import parser, init
 
 if __name__ == '__main__':
     lab = init(parser('Inspect ChromaDB', question=False).parse_args())

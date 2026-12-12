@@ -1,4 +1,4 @@
-from cli import parser, init, add_retrieval_options, options, show_result
+from src.cli import parser, init, add_retrieval_options, options, show_result
 
 if __name__ == '__main__':
     p = parser('Hỏi đáp terminal, không lưu lịch sử hội thoại')
